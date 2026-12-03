@@ -1,10 +1,8 @@
-/* engine.js — own implementation of the traced String-engine behaviours:
-   char splitter (-s-char/-s-word, --char-index, 27ms stagger, blur .05em),
-   --progress / --progress-slice driver, string-lazy images, sequence
-   (places 7), cursor lerp, header colour/state; v11 adds the dc-* sections.
-   v12: smooth scroll is Lenis (pointer:fine only) and the dc-* motion is GSAP +
-   ScrollTrigger (vendor/). Without them, or with reduced motion, or after any
-   error, the page falls back to native scroll with everything visible. */
+/* engine.js: all page behaviour, top to bottom:
+   text splitter, lazy images, reveals, care-areas stage (--progress), smooth scroll (Lenis, mouse/trackpad only),
+   header state, menu, in-page links, then the sections after the stage (switcher, carousel, photo switcher,
+   answers, footer form) and their GSAP + ScrollTrigger motion.
+   Without the libraries, with reduced motion, or after any error the page scrolls natively with everything visible. */
 (function () {
   'use strict';
   var root = document.documentElement;
@@ -40,7 +38,6 @@
     var parent = c.closest('[string-split]');
     var idx = Array.prototype.indexOf.call(parent.querySelectorAll('.-s-char'), c);
     c.style.setProperty('--char-index', idx);
-    c.style.setProperty('--char-total', parent.querySelectorAll('.-s-char').length);
   });
 
   /* ---------- lazy images ---------- */
@@ -70,33 +67,25 @@
     }, { threshold: .2 }).observe(el);
   });
 
-  var progressEls = $$('[string-parallax], .c-places .sticky-container');
-  function driveProgress(y) {
-    progressEls.forEach(function (el) {
-      var r = el.getBoundingClientRect();
-      var p = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height)));
-      el.style.setProperty('--progress', p.toFixed(4));
-      el.style.setProperty('--progress-slice', Math.floor(p * 7));
-    });
-    /* places sequence: scroll-sliced step inside its sticky range */
-    var pc = $('.c-places .sticky-container');
-    if (pc) {
-      var r3 = pc.getBoundingClientRect();
-      var p3 = Math.min(1, Math.max(0, -r3.top / Math.max(1, r3.height - innerHeight * .4)));
-      setPlace(Math.min(6, Math.floor(p3 * 7)), true);
-    }
+  /* care-areas stage: --progress drives the CSS, and the photo steps with the scroll */
+  var stage = $('.c-places .sticky-container');
+  function driveProgress() {
+    if (!stage) return;
+    var r = stage.getBoundingClientRect();
+    stage.style.setProperty('--progress', Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height))).toFixed(4));
+    var p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight * .4)));
+    setPlace(Math.min(6, Math.floor(p * 7)), true);
   }
 
   /* ---------- smooth scroll: Lenis on pointer:fine, native on touch ----------
      fail-safe: any error destroys Lenis and hands scrolling back to the browser.
      The kept sections only read the scroll position (scroll event). */
-  var hijackOff = false, progressDead = false, lenis = null;
-  function safeProgress(y) {
+  var progressDead = false, lenis = null;
+  function safeProgress() {
     if (progressDead) return;
-    try { driveProgress(y); } catch (e) { progressDead = true; killSmooth(); }
+    try { driveProgress(); } catch (e) { progressDead = true; killSmooth(); }
   }
   function killSmooth() {
-    hijackOff = true;
     if (lenis) { try { lenis.destroy(); } catch (e) {} lenis = null; }
   }
   addEventListener('error', killSmooth);
@@ -114,7 +103,7 @@
       }
     } catch (e) { killSmooth(); }
   }
-  addEventListener('scroll', function () { safeProgress(scrollY); }, { passive: true });
+  addEventListener('scroll', safeProgress, { passive: true });
   /* ---------- header state + colour ---------- */
   var header = $('#siteHeader');
   var sections = $$('[data-header-color]');
@@ -125,7 +114,7 @@
       var r = s.getBoundingClientRect();
       if (r.top <= innerHeight * .3 && r.bottom >= innerHeight * .3) darkText = s.dataset.headerColor === 'dark';
     });
-    header.classList.toggle('-dark', darkText);
+    header.classList.toggle('-dark', darkText && !(overlay && overlay.classList.contains('-open')));
   }
   addEventListener('scroll', updateHeader, { passive: true });
 
@@ -136,7 +125,6 @@
   function setPlace(i, fromScroll) {
     if (fromScroll && placeLock) return;
     i = (i + 7) % 7;
-    if (i === placeIdx && fromScroll) { /* still sync figures */ }
     placeIdx = i;
     placeFigs.forEach(function (f, j) { f.classList.toggle('-on', j === i); });
     var nm = $('#placeName'), nu = $('#placeNum');
@@ -174,6 +162,7 @@
     document.body.classList.toggle('-menu-open', open);
     if (lenis) { if (open) lenis.stop(); else lenis.start(); }
     menuBtn.querySelector('.text').textContent = open ? 'Close' : 'Menu';
+    updateHeader();
   }
   if (menuBtn) menuBtn.addEventListener('click', function () { toggleMenu(!overlay.classList.contains('-open')); });
   $$('a', overlay).forEach(function (a) { a.addEventListener('click', function () { toggleMenu(false); }); });
@@ -186,18 +175,16 @@
     if (lenis) lenis.scrollTo(y, { duration: 1.5, easing: function (t) { return t < .5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2; } });
     else scrollTo({ top: y, behavior: RM ? 'auto' : 'smooth' });
   }
-  $$('[data-book]').forEach(function (b) { b.addEventListener('click', function () { goTo($('#book')); }); });
-  var anchorMap = { '#places': '.c-places', '#services': '.dc-pin-switch', '#expect': '.dc-expect', '#answers': '.dc-faq', '#book': '.dc-foot', '#top': '.c-welcome' };
+  /* every in-page link (#care-areas, #services, #expect, #answers, #book, #top) scrolls to the element with that id */
   $$('a[href^="#"]').forEach(function (a) {
     a.addEventListener('click', function (e) {
-      var sel = anchorMap[a.getAttribute('href')]; if (!sel) return;
-      var t = $(sel); if (!t) return;
+      var t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return;
       e.preventDefault(); goTo(t);
     });
   });
 
   /* =====================================================================
-     v11 sections (dc-*): pinned switcher scrub + states, carousel,
+     sections after the stage (dc-*): pinned switcher scrub + states, carousel,
      photo switcher, accordion, footer form. Own code, no libraries.
      Pinning itself is CSS position:sticky, so it works with native touch
      scroll; the scrub below only reads the scroll position.
@@ -214,7 +201,7 @@
     if (stateSec) rvIO.observe(stateSec);
   }
   function showAll() { rvEls.forEach(function (el) { el.classList.add('-in'); }); if (stateSec) stateSec.classList.add('-in'); }
-  if (!GS) { if ('IntersectionObserver' in window) ioReveals(); else showAll(); }
+  if (!GS) ioReveals();
 
   /* 1. switcher: scroll scrub (first 400px of the pin) + three states */
   var swPin = $('.dc-pin-switch'), sw = $('.dc-switch'), swDark = false;
@@ -331,7 +318,7 @@
   }
 
   /* =====================================================================
-     v12 motion: GSAP + ScrollTrigger. Eases: power4.out = (.22,1,.36,1),
+     motion: GSAP + ScrollTrigger. Eases: power4.out = (.22,1,.36,1),
      power3.inOut = (.76,0,.24,1). Everything hidden here is hidden by GSAP
      at start-up, never by CSS, so no-JS / failed-JS pages show all content.
      ===================================================================== */
@@ -447,44 +434,6 @@
       gsap.from(T(letters), { yPercent: 105, duration: 1.4, ease: OUT, stagger: .055, scrollTrigger: { trigger: ftWord, start: 'clamp(top 97%)', once: true } });
     }
 
-    /* ---- background change: one ground colour shared by the open sections, eased
-       from one section's ground to the next as it enters; text and header follow ---- */
-    var dc = $('.dc'), INK = [20, 18, 17], WHITE = [255, 255, 255];
-    var gSecs = $$('.dc-areas, .dc-split, .dc-state, .dc-faq, .dc-foot');
-    var stops = [
-      { el: $('.dc-split'), to: [21, 17, 15], fg: WHITE },
-      { el: pinState, to: [255, 255, 255], fg: INK },
-      { el: $('.dc-faq'), from: [16, 13, 12], fromFg: WHITE, to: [255, 255, 255], fg: INK },
-      { el: $('.dc-foot'), to: [255, 255, 255], fg: INK }
-    ].filter(function (s) { return s.el; });
-    var mix = function (a, b, p) { return [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p]; };
-    var rgb = function (c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; };
-    var lastTone = '';
-    function ground() {
-      var bg = [255, 255, 255], fg = INK, vh = innerHeight;
-      stops.forEach(function (s) {
-        var p = (vh * .62 - s.el.getBoundingClientRect().top) / (vh * .5);
-        if (p <= 0) return;
-        if (s.from) { bg = s.from; fg = s.fromFg; }
-        p = Math.min(1, p); p = .5 - Math.cos(Math.PI * p) / 2;
-        bg = mix(bg, s.to, p);
-        /* fg used to ease 40%->60% of the bg blend, so mid-change it was grey on
-           grey. Snap it instead at the exact scroll point where the ground's
-           luminance crosses the header tone threshold, so text is always full
-           ink on light or full white on dark, never in between. */
-        fg = null;
-      });
-      var tone = (bg[0] * .299 + bg[1] * .587 + bg[2] * .114) < 140 ? 'light' : 'dark';
-      dc.style.setProperty('--gbg', rgb(bg));
-      dc.style.setProperty('--ga', Math.max(0, Math.min(1, ((bg[0] * .299 + bg[1] * .587 + bg[2] * .114) - 150) / 100)).toFixed(3));
-      dc.style.setProperty('--gfg', tone === 'light' ? rgb(WHITE) : rgb(INK));
-      if (tone !== lastTone) { lastTone = tone; gSecs.forEach(function (s) { s.dataset.headerColor = tone; }); updateHeader(); }
-    }
-    initMotion.ground = ground;
-    addEventListener('scroll', ground, { passive: true });
-    addEventListener('resize', ground);
-    ground();
-
     var refresh = function () { ScrollTrigger.refresh(); };
     /* late layout changes (lazy photos, fonts) move the sections: re-measure when the page height changes */
     if ('ResizeObserver' in window) {
@@ -500,10 +449,9 @@
   if (GS) {
     try { initMotion(); }
     catch (e) {
-      /* motion failed: undo it and fall back to the plain v11 behaviour, everything visible */
+      /* motion failed: undo it and fall back to the plain reveals, everything visible */
       try { ScrollTrigger.getAll().forEach(function (t) { t.kill(); }); } catch (e2) {}
       try { var tt = initMotion.touched || []; gsap.killTweensOf(tt); gsap.set(tt, { clearProps: 'opacity,visibility,transform,clipPath,zIndex' }); } catch (e3) {}
-      if (initMotion.ground) { removeEventListener('scroll', initMotion.ground); removeEventListener('resize', initMotion.ground); }
       GS = false; exRise = null;
       root.classList.remove('dc-gs'); root.classList.add('dc-js');
       showAll();
@@ -513,5 +461,5 @@
   }
 
   updateHeader();
-  safeProgress(scrollY);
+  safeProgress();
 })();
