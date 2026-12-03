@@ -224,7 +224,7 @@ header.-dark .sep{background:var(--c-black)}
    reference study in own code (dc-*). Mobile-first: base = phone,
    768+ tablet, 1025+ desktop layout (same line as the header), 1367+ wide.
    ===================================================================== */
-.dc{--dc-cream:#E4DFDB;--dc-paper:#FCFCFC;--dc-card:#F2F2F2;--dc-ground:#E5E2DD;--dc-ink:#141211;--dc-dark:#15110f;
+.dc{--dc-cream:#fff;--dc-paper:#fff;--dc-card:#F2F2F2;--dc-ground:#E5E2DD;--dc-ink:#141211;--dc-dark:#15110f;
   --dc-grey:#7a756f;--dc-line:rgba(20,18,17,.16);--dc-g:"Switzer-Medium",sans-serif;--dc-b:"Switzer-Regular",sans-serif;
   --dc-s:"OTJubilee-Platinum",serif;--dc-pad:16px;--dc-vh:100vh;--dc-top:5.4rem;--dc-ease:cubic-bezier(.22,1,.36,1);
   position:relative;z-index:30;color:var(--dc-ink);font-family:var(--dc-b);font-size:16px;line-height:1.4}
@@ -561,3 +561,14 @@ html:not(.dc-on) .dc-fq-a{grid-template-rows:1fr;opacity:1}
 .dc-gs .dc-fq-row,.dc-gs .dc-fq-row:last-child,.dc-gs .dc-fq-btn{border-color:color-mix(in srgb,currentColor 16%,transparent)}
 .dc-gs .dc-fq-row.-open .dc-fq-btn{background:var(--gfg,var(--dc-ink));color:var(--gbg,#fff)}
 @media(min-width:1025px){.dc-gs .dc-st-h b{display:inline-block}}
+
+/* v14 ground: white with a fine grid and a lavender glow at the top right (own CSS, from buddy's gradient-blur-bg reference).
+   --ga fades the grid and glow out while the scroll-driven ground passes through dark. */
+html .dc .dc-switch::before,html .dc .dc-areas,html .dc .dc-state::before,html .dc .dc-faq,html .dc .dc-foot{
+  background-image:
+    linear-gradient(to right,rgb(240 240 240 / var(--ga,1)) 1px,transparent 1px),
+    linear-gradient(to bottom,rgb(240 240 240 / var(--ga,1)) 1px,transparent 1px),
+    radial-gradient(circle min(800px,120vw) at 100% 200px,rgb(213 197 255 / var(--ga,1)),transparent);
+  background-size:96px 64px,96px 64px,100% 100%;
+  background-repeat:repeat,repeat,no-repeat}
+@media (max-width:640px){html .dc .dc-switch::before,html .dc .dc-areas,html .dc .dc-state::before,html .dc .dc-faq,html .dc .dc-foot{background-size:48px 48px,48px 48px,100% 100%}}

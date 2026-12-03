@@ -453,15 +453,15 @@
     var gSecs = $$('.dc-areas, .dc-split, .dc-state, .dc-faq, .dc-foot');
     var stops = [
       { el: $('.dc-split'), to: [21, 17, 15], fg: WHITE },
-      { el: pinState, to: [228, 223, 219], fg: INK },
-      { el: $('.dc-faq'), from: [16, 13, 12], fromFg: WHITE, to: [252, 252, 252], fg: INK },
-      { el: $('.dc-foot'), to: [228, 223, 219], fg: INK }
+      { el: pinState, to: [255, 255, 255], fg: INK },
+      { el: $('.dc-faq'), from: [16, 13, 12], fromFg: WHITE, to: [255, 255, 255], fg: INK },
+      { el: $('.dc-foot'), to: [255, 255, 255], fg: INK }
     ].filter(function (s) { return s.el; });
     var mix = function (a, b, p) { return [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p]; };
     var rgb = function (c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; };
     var lastTone = '';
     function ground() {
-      var bg = [252, 252, 252], fg = INK, vh = innerHeight;
+      var bg = [255, 255, 255], fg = INK, vh = innerHeight;
       stops.forEach(function (s) {
         var p = (vh * .62 - s.el.getBoundingClientRect().top) / (vh * .5);
         if (p <= 0) return;
@@ -476,6 +476,7 @@
       });
       var tone = (bg[0] * .299 + bg[1] * .587 + bg[2] * .114) < 140 ? 'light' : 'dark';
       dc.style.setProperty('--gbg', rgb(bg));
+      dc.style.setProperty('--ga', Math.max(0, Math.min(1, ((bg[0] * .299 + bg[1] * .587 + bg[2] * .114) - 150) / 100)).toFixed(3));
       dc.style.setProperty('--gfg', tone === 'light' ? rgb(WHITE) : rgb(INK));
       if (tone !== lastTone) { lastTone = tone; gSecs.forEach(function (s) { s.dataset.headerColor = tone; }); updateHeader(); }
     }
