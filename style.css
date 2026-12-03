@@ -509,3 +509,55 @@ header.-dark .sep{background:var(--c-black)}
 
 /* v11: the care-areas caption line is shifted 2em and used to widen the document by 63px at desktop; clip it (no visual change) */
 .c-places{overflow-x:clip}
+
+/* =====================================================================
+   v12 — motion layer. .dc-on = engine.js ran; .dc-gs = GSAP + ScrollTrigger
+   drive the motion (otherwise .dc-js, the plain v11 reveals). Nothing here
+   hides content: hidden start states are set by GSAP at start-up.
+   ===================================================================== */
+html.lenis,html.lenis body{height:auto}
+.lenis:not(.lenis-autoToggle).lenis-stopped{overflow:clip}
+/* without JS every answer is open */
+html:not(.dc-on) .dc-fq-a{grid-template-rows:1fr;opacity:1}
+.dc-fq-btn::before{transition:transform .6s var(--dc-ease)}
+.dc-fq-row.-open .dc-fq-btn::before{transform:translate(-50%,-50%) rotate(180deg)}
+.dc-fq-btn::after{transition-duration:.6s}
+
+/* masks */
+.dc-lm{display:block;clip-path:inset(-.03em -.12em -.07em -.12em)}
+.dc-ln{display:block;will-change:transform}
+.dc-w{display:inline-block;clip-path:inset(-.12em -.06em -.22em -.06em)}
+.dc-w>span{display:inline-block;will-change:transform}
+.dc-ft-word span span{display:inline-block;will-change:transform}
+
+/* switcher: chips drift with the scrub, photo switch is a GSAP clip wipe */
+.dc-gs .dc-chip{translate:0 calc(var(--sp)*var(--py,-30px))}
+.dc-gs .dc-chip.-c1{--py:-46px}.dc-gs .dc-chip.-c2{--py:34px}.dc-gs .dc-chip.-c3{--py:-22px}.dc-gs .dc-chip.-c4{--py:52px}
+.dc-gs .dc-sw-photo img{transition:none;transform:none}
+.dc-gs .dc-sw-in{transform-origin:50% 50%;will-change:transform,opacity}
+.dc-gs .dc-st-in{transform-origin:50% 50%;will-change:transform,opacity}
+.dc-gs .dc-st-h b{display:block;clip-path:inset(-.03em -.12em -.07em -.12em)}
+.dc-gs .dc-st-h b>span{display:inline-block;will-change:transform}
+
+/* carousel: parallax owns transform, hover uses the separate scale property */
+.dc-gs .dc-ar-img img{transition:scale 1.4s var(--dc-ease);will-change:transform}
+@media(hover:hover){.dc-gs .dc-ar-card:hover .dc-ar-img img{scale:1.05}}
+
+/* split: hairlines draw */
+.dc-gs .dc-sp-item{position:relative;border-bottom-color:transparent;--ln:1}
+.dc-gs .dc-sp-item:not(:last-child)::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:currentColor;opacity:.16;transform:scaleX(var(--ln));transform-origin:0 50%}
+.dc-gs .dc-sp-photo img,.dc-gs .dc-ex-photos{will-change:transform}
+
+/* background change: open sections share one ground (--gbg) and ink (--gfg), set on scroll */
+.dc-gs .dc-areas{background:var(--gbg,var(--dc-paper));color:var(--gfg,var(--dc-ink))}
+.dc-gs .dc-split{background:var(--gbg,var(--dc-dark));color:var(--gfg,#fff)}
+.dc-gs .dc-state{color:var(--gfg,var(--dc-ink))}
+.dc-gs .dc-state::before{background:var(--gbg,var(--dc-cream))}
+.dc-gs .dc-faq{background:var(--gbg,var(--dc-paper));color:var(--gfg,var(--dc-ink))}
+.dc-gs .dc-foot{background:var(--gbg,var(--dc-cream))}
+.dc-gs .dc-ar-nav button,.dc-gs .dc-fq-top a,.dc-gs .dc-fq-btn{color:inherit}
+.dc-gs .dc-sp-item p,.dc-gs .dc-st-foot p,.dc-gs .dc-fq-a p{color:inherit}
+.dc-gs .dc-sp-item p{opacity:.72}.dc-gs .dc-st-foot p{opacity:.7}.dc-gs .dc-fq-a p{opacity:.74}
+.dc-gs .dc-fq-row,.dc-gs .dc-fq-row:last-child,.dc-gs .dc-fq-btn{border-color:color-mix(in srgb,currentColor 16%,transparent)}
+.dc-gs .dc-fq-row.-open .dc-fq-btn{background:var(--gfg,var(--dc-ink));color:var(--gbg,#fff)}
+@media(min-width:1025px){.dc-gs .dc-st-h b{display:inline-block}}
