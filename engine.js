@@ -468,11 +468,15 @@
         if (s.from) { bg = s.from; fg = s.fromFg; }
         p = Math.min(1, p); p = .5 - Math.cos(Math.PI * p) / 2;
         bg = mix(bg, s.to, p);
-        fg = mix(fg, s.fg, Math.min(1, Math.max(0, (p - .4) / .2)));
+        /* fg used to ease 40%->60% of the bg blend, so mid-change it was grey on
+           grey. Snap it instead at the exact scroll point where the ground's
+           luminance crosses the header tone threshold, so text is always full
+           ink on light or full white on dark, never in between. */
+        fg = null;
       });
-      dc.style.setProperty('--gbg', rgb(bg));
-      dc.style.setProperty('--gfg', rgb(fg));
       var tone = (bg[0] * .299 + bg[1] * .587 + bg[2] * .114) < 140 ? 'light' : 'dark';
+      dc.style.setProperty('--gbg', rgb(bg));
+      dc.style.setProperty('--gfg', tone === 'light' ? rgb(WHITE) : rgb(INK));
       if (tone !== lastTone) { lastTone = tone; gSecs.forEach(function (s) { s.dataset.headerColor = tone; }); updateHeader(); }
     }
     initMotion.ground = ground;
