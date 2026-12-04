@@ -114,7 +114,7 @@
       var r = s.getBoundingClientRect();
       if (r.top <= innerHeight * .3 && r.bottom >= innerHeight * .3) darkText = s.dataset.headerColor === 'dark';
     });
-    header.classList.toggle('-dark', darkText && !(overlay && overlay.classList.contains('-open')));
+    header.classList.toggle('-dark', darkText || (overlay && overlay.classList.contains('-open')));
   }
   addEventListener('scroll', updateHeader, { passive: true });
 
